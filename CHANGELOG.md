@@ -2,6 +2,14 @@
 
 The plugin tracks commits on `main`; notable changes are listed here by date.
 
+## 2026-12-02
+
+- **Music prompts by scenario (`music-guide.md`):** option A, the vibe prompt, stays for mood tracks (stages, bosses,
+  menus). New option B, the designed prompt, for the one loop under a long repeated core loop: medium level energy,
+  a clear beat without words, the bpm of the core action, a short motif that comes and goes, the scale of the
+  reward sounds, named timbres with room in the mix, no intro or outro; all three Suno boxes plus short fallbacks,
+  and how to pick between versions.
+
 ## 2026-11-20
 
 - **Hands off (core section 1):** a camera the player steers is never moved or zoomed for them, and the character is
