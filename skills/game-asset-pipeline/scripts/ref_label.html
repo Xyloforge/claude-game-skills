@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference: help me hear it</title>
+<style>
+  :root { --bg: #101218; --panel: #1a1d26; --line: #2b2f3c; --text: #e8e9ee; --dim: #9aa0b0; --accent: #ffcf3a; --green: #59d98e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 24px 0 8px; color: var(--accent); }
+  p { margin: 6px 0; color: var(--dim); }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-top: 12px; }
+  video { width: 100%; max-height: 40vh; border-radius: 8px; background: #000; display: block; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  button { background: #262a36; color: var(--text); border: 1px solid #3a3f50; border-radius: 8px; padding: 8px 12px; font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.on { background: var(--accent); color: #111; border-color: var(--accent); }
+  button.big { font-size: 22px; font-weight: 700; padding: 16px 40px; background: #2f8f5b; border-color: var(--green); }
+  .strip { position: relative; margin-top: 10px; user-select: none; cursor: pointer; }
+  .strip img { width: 100%; height: 130px; display: block; border-radius: 6px; object-fit: fill; opacity: 0.85; }
+  .lanes { position: relative; background: #13151c; border-radius: 6px; margin-top: 4px; }
+  .lane { position: absolute; left: 0; right: 0; height: 22px; border-bottom: 1px dashed #262a36; }
+  .lane span { position: absolute; left: 4px; top: 3px; font-size: 11px; color: var(--dim); z-index: 2; }
+  .tick { position: absolute; top: 2px; width: 3px; height: 18px; border-radius: 2px; transform: translateX(-1px); }
+  .head { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; pointer-events: none; }
+  .ev { position: absolute; top: 0; height: 130px; border-left: 1px solid rgba(255,255,255,0.55); pointer-events: none; }
+  .ev i { position: absolute; top: 2px; left: 3px; font-size: 10px; font-style: normal; background: rgba(0,0,0,0.6); padding: 0 3px; border-radius: 3px; white-space: nowrap; }
+  .axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--dim); margin-top: 2px; }
+  label.q { display: block; margin: 12px 0 4px; font-weight: 600; }
+  textarea { width: 100%; min-height: 54px; background: #13151c; color: var(--text); border: 1px solid #3a3f50; border-radius: 8px; padding: 8px; font: inherit; }
+  .ok { color: var(--green); font-weight: 600; }
+  kbd { background: #262a36; border: 1px solid #3a3f50; border-radius: 4px; padding: 0 5px; }
+  @media (max-width: 600px) { button.big { width: 100%; } }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Help me hear the reference</h1>
+  <p id="intro">I measured the recording, but some sounds are mixed together, so your ears decide which beat is which. At the end, press <b>Copy everything</b> and paste it to me.</p>
+
+  <h2>1 · Watch and listen to one layer at a time</h2>
+  <section>
+    <video id="vid" playsinline preload="auto"></video>
+    <div class="row"><span>Hear:</span><span id="layers"></span></div>
+    <div class="row"><span>Speed:</span><button class="spd" data-s="0.5">0.5x</button><button class="spd on" data-s="1">1x</button>
+      <button id="play">Play the moment</button><button id="stop">Stop</button></div>
+    <p><b>Low</b> = thumps and bass, <b>Middle</b> = notes and tones, <b>High</b> = clicks and cracks. The video always plays, so you can see what makes each sound.</p>
+  </section>
+
+  <h2>2 · Tap along</h2>
+  <section>
+    <p>Pick what you are marking, press <b>Start</b> and tap the green button (or <kbd>Space</kbd>) each time you hear it. Use 0.5x for fast ones. Your timing does not need to be perfect: taps are matched to the hits I measured.</p>
+    <div class="row"><span>Marking:</span><span id="kinds"></span></div>
+    <div class="row"><button id="start">Start</button><button class="big" id="tap">TAP</button><button id="undo">Undo last</button><button id="clear">Clear this kind</button><span id="counts" class="ok"></span></div>
+    <div class="strip" id="strip"><img id="spec" alt="the moment's sound, low at the bottom, high at the top"><div id="events"></div><div class="lanes" id="lanes"></div><div class="head" id="head"></div></div>
+    <div class="axis" id="axis"></div>
+    <p>Grey rows are hits I measured; your taps show in colour. Click the picture to play from that point.</p>
+  </section>
+
+  <h2>3 · A few words</h2>
+  <section>
+    <div id="questions"></div>
+    <div class="row"><button class="big" id="copy" style="background:#3a4a8f;border-color:#7d93ff">Copy everything</button><span id="copied" class="ok"></span></div>
+  </section>
+</main>
+<script>
+/* CONFIG is written by ref_label.py */
+const CONFIG = /*CONFIG*/{};
+const { t0: T0, dur: DUR } = CONFIG;
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const pct = (t) => `${((t - T0) / DUR) * 100}%`;
+const COLORS = ['#ffcf3a', '#59d98e', '#ff6fb1', '#7dc8ff', '#c49bff'];
+const marks = Object.fromEntries(CONFIG.kinds.map(([k]) => [k, []]));
+let kind = CONFIG.kinds[0][0], layer = 'all', speed = 1, tapping = false, stopAt = null;
+if (CONFIG.title) $('#title').textContent = CONFIG.title;
+
+// The dev server may not serve part of a file, so everything is loaded whole (seeking works anywhere)
+const blob = (n, type) => fetch(n).then((r) => r.blob()).then((b) => URL.createObjectURL(new Blob([b], { type })));
+const vid = $('#vid'), aud = new Audio(), clips = {};
+blob(CONFIG.video, 'video/mp4').then((u) => { vid.src = u; });
+for (const l of ['low', 'mid', 'high']) clips[l] = blob(`clip_${l}.mp3`, 'audio/mpeg');
+$('#spec').src = 'spec.png';
+
+function buttons(host, list, cls, attr, onPick, first) {
+  host.innerHTML = list.map(([v, n], i) => `<button class="${cls}${i === first ? ' on' : ''}" data-${attr}="${v}">${n}</button>`).join(' ');
+  host.querySelectorAll('button').forEach((b) => b.onclick = () => { host.querySelectorAll('button').forEach((x) => x.classList.remove('on')); b.classList.add('on'); onPick(b.dataset[attr]); });
+}
+buttons($('#layers'), [['all', 'Everything'], ['low', 'Low'], ['mid', 'Middle'], ['high', 'High']], 'lay', 'l', (v) => { layer = v; }, 0);
+buttons($('#kinds'), CONFIG.kinds, 'kind', 'k', (v) => { kind = v; }, 0);
+$$('.spd').forEach((b) => b.onclick = () => { $$('.spd').forEach((x) => x.classList.remove('on')); b.classList.add('on'); speed = Number(b.dataset.s); });
+
+// The video is the clock; a filtered layer plays muted video plus its clip, kept in step
+async function play(from = T0, tap = false) {
+  tapping = tap; stopAt = T0 + DUR;
+  vid.currentTime = from; vid.playbackRate = speed; vid.muted = layer !== 'all';
+  if (layer !== 'all') { aud.src = await clips[layer]; aud.currentTime = from - T0; aud.playbackRate = speed; aud.play(); } else aud.pause();
+  vid.play();
+}
+function stop() { vid.pause(); aud.pause(); tapping = false; }
+$('#play').onclick = () => play(T0, false);
+$('#start').onclick = () => play(T0, true);
+$('#stop').onclick = stop;
+$('#strip').onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(), f = (e.clientX - r.left) / r.width; if (f >= 0 && f <= 1) play(T0 + f * DUR, tapping); };
+(function tick() {
+  if (!vid.paused) {
+    if (stopAt != null && vid.currentTime >= stopAt) stop();
+    if (layer !== 'all' && Math.abs(aud.currentTime - (vid.currentTime - T0)) > 0.06) aud.currentTime = vid.currentTime - T0;
+  }
+  $('#head').style.left = pct(Math.min(T0 + DUR, Math.max(T0, vid.currentTime || T0)));
+  requestAnimationFrame(tick);
+})();
+
+// Taps: the video time less a typical reaction, then matched to the nearest measured hit (within 0.1 s)
+const HITS = [...new Set(Object.values(CONFIG.guesses).flat())].sort((a, b) => a - b);
+const snap = (t) => { let best = null; for (const h of HITS) if (Math.abs(h - t) <= 0.1 && (best == null || Math.abs(h - t) < Math.abs(best - t))) best = h; return best ?? t; };
+function tap() {
+  if (!tapping || vid.paused) return;
+  const raw = vid.currentTime - 0.12 * vid.playbackRate;
+  marks[kind].push({ raw: +raw.toFixed(3), t: +snap(raw).toFixed(3) }); marks[kind].sort((a, b) => a.t - b.t); draw();
+  $('#tap').style.filter = 'brightness(1.5)'; setTimeout(() => { $('#tap').style.filter = ''; }, 80);
+}
+$('#tap').onpointerdown = (e) => { e.preventDefault(); tap(); };
+document.addEventListener('keydown', (e) => { if (e.code === 'Space' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); tap(); } });
+$('#undo').onclick = () => { marks[kind].pop(); draw(); };
+$('#clear').onclick = () => { marks[kind] = []; draw(); };
+
+function draw() {
+  const rows = [...Object.entries(CONFIG.guesses).map(([n, l]) => [`measured: ${n}`, '#8a8f9e', l]),
+    ...CONFIG.kinds.map(([k, n], i) => [`you: ${n}`, COLORS[i % COLORS.length], marks[k].map((m) => m.t)])];
+  const lanes = $('#lanes');
+  lanes.style.height = `${rows.length * 22 + 4}px`;
+  lanes.innerHTML = rows.map(([n, c, l], i) => `<div class="lane" style="top:${i * 22}px"><span>${n}</span>${l.filter((t) => t >= T0 && t <= T0 + DUR).map((t) => `<div class="tick" style="left:${pct(t)};background:${c}"></div>`).join('')}</div>`).join('');
+  $('#counts').textContent = CONFIG.kinds.filter(([k]) => marks[k].length).map(([k, n]) => `${n}: ${marks[k].length}`).join(' · ');
+}
+$('#events').innerHTML = (CONFIG.marks || []).map(([t, n]) => `<div class="ev" style="left:${pct(t)}"><i>${n}</i></div>`).join('');
+$('#axis').innerHTML = Array.from({ length: 7 }, (_, i) => `<span>${(T0 + i * DUR / 6).toFixed(1)} s</span>`).join('');
+$('#questions').innerHTML = CONFIG.questions.map((q, i) => `<label class="q" for="q${i}">${q}</label><textarea id="q${i}"></textarea>`).join('');
+$('#copy').onclick = async () => {
+  const out = { marks, answers: CONFIG.questions.map((q, i) => [q, $(`#q${i}`).value.trim()]) };
+  const text = `REFERENCE LABELS ${JSON.stringify(out)}`;
+  try { await navigator.clipboard.writeText(text); $('#copied').textContent = 'Copied: paste it back.'; }
+  catch { const t = document.createElement('textarea'); t.value = text; $('#copy').parentElement.after(t); t.select(); $('#copied').textContent = 'Select the box below and copy it.'; }
+};
+draw();
+</script>
+</body>
+</html>

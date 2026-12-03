@@ -2,6 +2,15 @@
 
 The plugin tracks commits on `main`; notable changes are listed here by date.
 
+## 2026-12-03 (later)
+
+- **Measuring a reference game (`reference-analysis.md`, optional):** when the user has a reference or guesses keep
+  failing, measure a screen recording instead: timestamped frame sheets (`ref_frames.py`), flashes and cuts
+  (PySceneDetect), music and effects separated (Demucs), spectrograms, a pitch close-up with note lines, hit and
+  silence measurements (`ref_sound.py`), and a tap-along page where the video plays while the user marks what they
+  hear, taps snapped to measured hits (`ref_label.py`). Then compare like for like and A/B in a lab. Core section 14
+  points to it.
+
 ## 2026-12-03
 
 - **Free sounds from several sites (`free_sfx.mjs`, replaces `pixabay_sfx.mjs`):** one tool searches and downloads

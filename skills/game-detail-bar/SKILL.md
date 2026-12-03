@@ -606,6 +606,9 @@ warm-up, 3D measurement).
   or unreachable, a different URL. Check it directly before changing code, and say what was found.
 - **Correct earlier claims plainly.** If a previous explanation or recommendation turns out wrong or only partly
   right, say so in the next report.
+- **Measure the reference instead of guessing.** When the user names a game whose feel they want, or the same moment
+  is rejected twice, offer to measure a screen recording of it (game-asset-pipeline, `reference-analysis.md`): its
+  timings, pitch and silences in numbers, then an A/B in a lab.
 - **Pitch before building:** design questions get two or three concrete pitches with a recommendation; brainstorms
   stay out of the codebase until one is picked.
 - **Report honestly:** what is done, what was tested and how, what is a stand-in, what was not tested (for example

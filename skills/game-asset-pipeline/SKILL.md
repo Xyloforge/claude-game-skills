@@ -1,6 +1,6 @@
 ---
 name: game-asset-pipeline
-description: How to get game art, sound and music made and processed, for any game. Sprite-sheet prompts for image models (pasted into ChatGPT by the user, or run by Claude through an image-generation CLI such as Codex), magenta and black-background sheets, a sheet cutter, resizable decorated UI frames, a free sound-effect search and download tool across several no-credit sites (Pixabay, Freesound CC0, Mixkit, Kenney; headless Chrome), SFX processing, music-generator prompts and loop-point finding, the art encoding standard, and a balance-bot pattern. Use whenever a game needs new art, sprite sheets, backdrops, UI kit, thumbnails, sound effects, ambience or music, or when processing or recording assets.
+description: How to get game art, sound and music made and processed, for any game. Sprite-sheet prompts for image models (pasted into ChatGPT by the user, or run by Claude through an image-generation CLI such as Codex), magenta and black-background sheets, a sheet cutter, resizable decorated UI frames, a free sound-effect search and download tool across several no-credit sites (Pixabay, Freesound CC0, Mixkit, Kenney; headless Chrome), SFX processing, measuring a reference game from a screen recording (frames, flashes, music and effects separated with Demucs, beat and pitch timelines, a tap-along page for the user's ears), music-generator prompts and loop-point finding, the art encoding standard, and a balance-bot pattern. Use whenever a game needs new art, sprite sheets, backdrops, UI kit, thumbnails, sound effects, ambience or music, or when processing or recording assets.
 ---
 
 # Game asset pipeline
@@ -15,6 +15,7 @@ This is how a game gets its art and sound. Pair it with the `game-detail-bar` sk
 | Panels, buttons and bars that resize, decorated anywhere | An image model (UI kit sheet), then Claude | [ui-frames.md](ui-frames.md) | `slice_frame.py` |
 | Encoding and recording art | Claude | [art-standard.md](art-standard.md) | `cut_sheet.py --atlas` |
 | Sound effects and ambience | Claude, from several free no-credit sites | [sfx-guide.md](sfx-guide.md) | `free_sfx.mjs`, `process_sfx.py` |
+| Measuring a reference game's feel (optional: the user has a reference, or guesses keep failing) | Claude, from the user's screen recording | [reference-analysis.md](reference-analysis.md) | `ref_frames.py`, `ref_sound.py`, `ref_label.py` |
 | Music | The user, in a music generator such as Suno, from prompts Claude writes | [music-guide.md](music-guide.md) | `find_loop.py` |
 | Balance numbers | Claude | [balance-bots.md](balance-bots.md) | your own sim, from the pattern |
 
@@ -41,6 +42,12 @@ python3 ${CLAUDE_SKILL_DIR}/scripts/slice_frame.py <frame.png> <frame.json> --pr
 node ${CLAUDE_SKILL_DIR}/scripts/free_sfx.mjs search <raw-dir> "sword clash" "metal armor impact" "ui click wood"
 node ${CLAUDE_SKILL_DIR}/scripts/free_sfx.mjs get <raw-dir> clang1=fs:244746 clang2=px:393837 swish=mk:3192
 node ${CLAUDE_SKILL_DIR}/scripts/free_sfx.mjs kenney <raw-dir> impact-sounds
+
+# Measure a reference game from a screen recording (optional; reference-analysis.md has the setup)
+python3 ${CLAUDE_SKILL_DIR}/scripts/ref_sound.py events <video>
+python3 ${CLAUDE_SKILL_DIR}/scripts/ref_frames.py <video> out/moment --from 16 --to 22.5 --fps 8
+python3 ${CLAUDE_SKILL_DIR}/scripts/ref_sound.py stems <video> out/st
+python3 ${CLAUDE_SKILL_DIR}/scripts/ref_label.py <video> out/label --from 16.4 --to 22.6
 
 # Trim, fade, normalise and encode them (spec.json per sound), prints the AUDIO.md byte table
 python3 ${CLAUDE_SKILL_DIR}/scripts/process_sfx.py <raw-dir> <game>/audio spec.json

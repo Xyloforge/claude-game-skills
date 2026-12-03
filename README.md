@@ -19,7 +19,7 @@ make sense for one kind of game live in a genre guide that Claude reads when the
 | Skill | What it does | Use it when |
 | --- | --- | --- |
 | [`game-detail-bar`](skills/game-detail-bar/SKILL.md) | The quality bar for any game: camera, feedback on every action, SFX and music, animation, content and characters that each play differently, scoring and balance, bot tests, art, **UI layout that never spills out of its frames**, UI motion, accessibility, teaching the player, input and rebinding, mobile, simulation timing, seeded randomness and physics, saves and error recovery, **performance** (the patterns that make games slow on phones and what to write instead, for browsers and engines) and working method. Plus genre guides (below). Ends with a done checklist. | Pitching, speccing, building, reviewing or reporting on a game or a game feature. |
-| [`game-asset-pipeline`](skills/game-asset-pipeline/SKILL.md) | How to get art, sound and music made and processed: sprite-sheet prompt format for image models (pasted by hand or generated from the command line), effect sheets, a sheet cutter, UI frames decorated anywhere that still resize, a free sound-effect search and download tool across several no-credit sites (Pixabay, Freesound CC0, Mixkit, Kenney), SFX loudness processing, music prompts and loop-point finding, an art encoding standard and a balance-bot pattern. | A game needs sprites, effects, backdrops, UI art, sound effects, ambience or music. |
+| [`game-asset-pipeline`](skills/game-asset-pipeline/SKILL.md) | How to get art, sound and music made and processed: sprite-sheet prompt format for image models (pasted by hand or generated from the command line), effect sheets, a sheet cutter, UI frames decorated anywhere that still resize, a free sound-effect search and download tool across several no-credit sites (Pixabay, Freesound CC0, Mixkit, Kenney), SFX loudness processing, measuring a reference game from a screen recording (Demucs stems, beat and pitch timelines, a tap-along page), music prompts and loop-point finding, an art encoding standard and a balance-bot pattern. | A game needs sprites, effects, backdrops, UI art, sound effects, ambience or music. |
 
 ### Genre guides (inside `game-detail-bar`)
 
@@ -77,6 +77,7 @@ The skills themselves are plain Markdown and need nothing. The scripts they call
 | `game-asset-pipeline/scripts/free_sfx.mjs` | Node 18+, Playwright, Google Chrome (`unzip` for Kenney packs) |
 | `cut_sheet.py` | Python 3, Pillow, NumPy, SciPy |
 | `slice_frame.py` (resizable UI frames) | Python 3, Pillow, NumPy |
+| `game-asset-pipeline/scripts/ref_*.py` (optional) | Python 3, ffmpeg; demucs, librosa, soundfile, pillow, scenedetect in their own venv (about 2 GB) |
 | `process_sfx.py`, `find_loop.py` | Python 3, NumPy, ffmpeg |
 
 ## Measuring performance on a phone
