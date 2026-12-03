@@ -2,6 +2,13 @@
 
 The plugin tracks commits on `main`; notable changes are listed here by date.
 
+## 2026-12-03
+
+- **Free sounds from several sites (`free_sfx.mjs`, replaces `pixabay_sfx.mjs`):** one tool searches and downloads
+  from Pixabay, Freesound (CC0 only, re-checked on each sound's page), Mixkit (its paid Envato items dropped) and
+  Kenney packs, and records site, licence and SHA-256 per file. The sfx guide now lists the sites whose sounds are
+  free for commercial use with no credit, the ones never to use, and why a game should mix libraries.
+
 ## 2026-12-02
 
 - **Music prompts by scenario (`music-guide.md`):** option A, the vibe prompt, stays for mood tracks (stages, bosses,

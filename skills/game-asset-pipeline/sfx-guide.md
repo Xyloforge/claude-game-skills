@@ -1,6 +1,6 @@
 # Sound effects guide
 
-**The more realistic, the better.** Real recorded foley from Pixabay, layered, trimmed and mixed. Synth beeps, placeholder sounds and one sample reused for unrelated actions read as unfinished.
+**The more realistic, the better.** Real recorded foley from several free libraries, layered, trimmed and mixed. Synth beeps, placeholder sounds and one sample reused for unrelated actions read as unfinished.
 
 ## Everything gets a sound, including the UI and HUD
 
@@ -18,28 +18,44 @@ Make a sound list as part of the feature, before building it, and source all of 
 
 Every UI sound pairs with an animation of the same moment: a button pressing in, a panel opening with an overshoot, a counter bumping, a star popping with sparkles. Sound and motion are built together.
 
-## Finding sounds on Pixabay
+## Where sounds may come from: free, no credit
 
-Use the tool. It drives a real headless Chrome, which is the only thing that gets past Pixabay's bot protection:
+A game page with ads is commercial use, and a credit line is easy to forget. Use only sounds that are **free for commercial use with no credit required**:
+
+| Site | Licence | Tool | Notes |
+| --- | --- | --- | --- |
+| Pixabay | Pixabay Content License | `px` | Large. Many items by "freesound_community" are Freesound re-uploads, so it overlaps with Freesound. Flags AI-generated items. |
+| Freesound | **CC0 only** | `fs` | The deepest foley library (many recordists take 20 to 30 variations of one action). The search is filtered to CC0 and each download re-checks the sound's own page. Gives the 128 kb/s preview without an account (enough after processing); originals need a free login. |
+| Mixkit | Mixkit Sound Effects Free License | `mk` | Small, clean, well-produced. Its pages mix in paid Envato items; the tool drops those. Phrase searches often miss, so it also tries each word's tag page. |
+| Kenney | CC0 | `kenney` | Game packs (impact, interface, UI, RPG, sci-fi, casino, digital). Simple and dry, good for UI. Downloads a whole pack. |
+| Sonniss GDC Game Audio Bundle | Royalty-free, no credit | by hand | Studio-quality libraries, tens of GB a year, behind a bot check: the user downloads a bundle once, then pick from it on disk. |
+| OpenGameArt | **CC0 only** | by hand | Mixed quality; check each item's licence. |
+| Own recordings or synthesis | Yours | | A phone recording of the real thing in a quiet room often beats every library for one specific sound (an egg crack, a coin on a table). |
+
+**Never:** anything CC-BY or NC (needs credit or bans commercial use), ZapSplat's free tier (needs credit), BBC Sound Effects (personal use only). Royalty-free still means the site keeps the copyright: using a sound in a game is allowed, reselling the raw file as a sound pack is not.
+
+**Mix your sources.** A game built only from one library sounds like every other game built from it. Search every site for each sound and pick across them.
+
+## Finding sounds
 
 ```sh
-node ${CLAUDE_SKILL_DIR}/scripts/pixabay_sfx.mjs search <raw-dir> "sword clash" "armor impact" "wood ui click"
-node ${CLAUDE_SKILL_DIR}/scripts/pixabay_sfx.mjs get <raw-dir> clang1=241729 clang2=393837
+node ${CLAUDE_SKILL_DIR}/scripts/free_sfx.mjs search <raw-dir> "egg crack" "shell snap" "eggshell"
+node ${CLAUDE_SKILL_DIR}/scripts/free_sfx.mjs search <raw-dir> --sites fs,mk "coin drop"
+node ${CLAUDE_SKILL_DIR}/scripts/free_sfx.mjs get <raw-dir> crack1=fs:244746 crack2=px:362042 pop=mk:3192
+node ${CLAUDE_SKILL_DIR}/scripts/free_sfx.mjs kenney <raw-dir>                 # list the audio packs
+node ${CLAUDE_SKILL_DIR}/scripts/free_sfx.mjs kenney <raw-dir> impact-sounds   # download and unpack one
 ```
 
-- `search` saves the results and prints id, length, title and author, and flags AI-generated items. **Avoid AI-generated items.**
-- `get` downloads by id inside the same browser session and saves `<name>-source.json` (title, author, id, page URL, SHA-256) for AUDIO.md.
+- `search` saves the results per site and prints `site:id`, length, title and author, and flags AI-generated items. **Avoid AI-generated items.**
+- `get` downloads by `site:id` inside a browser session and saves `<name>-source.json` (site, licence, title, author, page URL, SHA-256) for AUDIO.md.
+- A Kenney pack lands in `<raw-dir>/kenney-<pack>/` with a `source.json`; copy the chosen files into `<raw-dir>` as `<key>.ogg` for the processing step.
 - Keep raw downloads outside the game folder; only processed files ship.
 
-**Choosing:** search 2 to 4 phrasings per sound. Prefer short, dry, close recordings; a sound pack's single hits beat a long montage. Take 2 or 3 variants for anything that repeats (swings, hits, footsteps, coins). Read titles critically: "cinematic" and "epic" are often over-produced.
+**Choosing:** search 2 to 4 phrasings per sound on every site. Prefer short, dry, close recordings; a sound pack's single hits beat a long montage. Take 2 or 3 variants for anything that repeats (swings, hits, footsteps, coins); a recordist's numbered series on Freesound ("crack1" to "crack26") is ideal for that. Read titles critically: "cinematic" and "epic" are often over-produced.
 
-**Why other tools fail (and what not to do):** Pixabay sits behind Cloudflare bot protection. curl, wget, Python requests, Node fetch, and Playwright's bundled Chromium (it announces "HeadlessChrome") get a 403 or a verification page. What works:
-- installed Chrome (`channel: "chrome"`) with a normal Chrome user-agent;
-- load the search page and read `window.__BOOTSTRAP__.page.results`;
-- fetch each result's `sources.src` from inside that page;
-- pause about 2 s between requests and keep batches to a few dozen.
+**Why plain downloaders fail (and what not to do):** Pixabay and others sit behind bot protection. curl, wget, Python requests, Node fetch, and Playwright's bundled Chromium (it announces "HeadlessChrome") get a 403 or a verification page. What works: installed Chrome (`channel: "chrome"`) with a normal Chrome user-agent, reading the results the page itself shows, fetching each file from inside that page, pausing about 2 s between requests, and keeping batches to a few dozen.
 
-Never solve CAPTCHAs or guess CDN URLs. If a search returns a verification page, or the sandbox has no real internet, stop. Ask the user to pick and download the sounds by hand on pixabay.com into a folder such as `~/Downloads/<game>-sfx/`, then run only the processing step, which needs no network. Pixabay's content license allows use in games without attribution, but record the sources anyway.
+Never solve CAPTCHAs or guess file URLs. If a site shows a verification page, skip it (the tool reports which) or, if the sandbox has no real internet, ask the user to download the chosen sounds by hand into a folder such as `~/Downloads/<game>-sfx/`, then run only the processing step, which needs no network.
 
 ## Processing
 
@@ -62,4 +78,4 @@ Shape the sound to the moment: low-pass a can so it lands dull and waterlogged, 
 
 ## AUDIO.md record
 
-A source table (runtime file, Pixabay title, author, ID linked, original bytes, runtime bytes), the processing settings, the total reduction, what was reused, and the music section ([music-guide.md](music-guide.md)).
+A source table (runtime file, site, licence, title, author, ID or page linked, original bytes, runtime bytes), the processing settings, the total reduction, what was reused, and the music section ([music-guide.md](music-guide.md)).
