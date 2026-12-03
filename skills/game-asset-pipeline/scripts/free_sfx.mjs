@@ -10,7 +10,12 @@
  *
  *   node free_sfx.mjs search <outDir> "egg crack" "shell snap" ...      (all sites)
  *   node free_sfx.mjs search <outDir> --sites fs,mk "egg crack" ...     (some sites)
- *       Saves <outDir>/_results/<site>-<query>.json and prints the top results per site: id, length, title, author.
+ *   node free_sfx.mjs search <outDir> --pages 3 --skip game/AUDIO.md "egg crack" ...
+ *       Saves <outDir>/_results/<site>-<query>.json and prints the results per site: id, length, title, author.
+ *       --pages N   reads N result pages per site (default 1; page 1 alone keeps landing on the same popular sounds)
+ *       --skip F    drops sounds a file already names (repeatable; a file or a folder of .md/.json): links to their
+ *                   pages as AUDIO.md records them, "site:id", or this tool's own <name>-source.json files.
+ *                   So a game never picks the same sound twice.
  *   node free_sfx.mjs get <outDir> crack1=fs:336613 crack2=mk:121 pop=px:241729 ...
  *       Downloads each id (it must appear in a saved search) to <outDir>/<name>.<ext> plus <name>-source.json
  *       (site, licence, title, author, page URL, SHA-256) for AUDIO.md.
@@ -25,7 +30,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -80,8 +85,8 @@ async function goto(page, url) {
 
 // ---- Searches: each returns [{ id, title, author, secs, page, src, ai? }]
 
-async function searchPixabay(page, q) {
-  await goto(page, `https://pixabay.com/sound-effects/search/${encodeURIComponent(q)}/`);
+async function searchPixabay(page, q, n = 1) {
+  await goto(page, `https://pixabay.com/sound-effects/search/${encodeURIComponent(q)}/${n > 1 ? `?pagi=${n}` : ""}`);
   await page.waitForFunction(() => window.__BOOTSTRAP__?.page?.results, null, { timeout: 30000 });
   const rows = await page.evaluate(() => window.__BOOTSTRAP__.page.results);
   return rows.map((r) => ({
@@ -91,9 +96,9 @@ async function searchPixabay(page, q) {
   }));
 }
 
-async function searchFreesound(page, q) {
+async function searchFreesound(page, q, n = 1) {
   const f = encodeURIComponent('license:"Creative Commons 0"');
-  await goto(page, `https://freesound.org/search/?q=${encodeURIComponent(q)}&f=${f}`);
+  await goto(page, `https://freesound.org/search/?q=${encodeURIComponent(q)}&f=${f}${n > 1 ? `&page=${n}` : ""}`);
   return page.evaluate(() => [...document.querySelectorAll(".bw-search__result [data-sound-id][data-mp3]")].map((e) => ({
     id: e.dataset.soundId, title: e.dataset.title || "", author: e.dataset.username || "?",
     secs: e.dataset.duration ? Number(e.dataset.duration) : null,
@@ -102,14 +107,15 @@ async function searchFreesound(page, q) {
   })));
 }
 
-async function searchMixkit(page, q) {
+async function searchMixkit(page, q, n = 1) {
   // Mixkit is small: a phrase page (/discover/<words>/) often has no free match, so its one-word tag pages
   // (/free-sound-effects/<word>/) are tried too, and the results merged
   const words = slug(q).split("-").filter((w) => w.length > 2);
   const urls = [`https://mixkit.co/free-sound-effects/discover/${slug(q)}/`, `https://mixkit.co/free-sound-effects/${slug(q)}/`,
     ...(words.length > 1 ? words.map((w) => `https://mixkit.co/free-sound-effects/${w}/`) : [])];
   const seen = new Map();
-  for (const url of urls) {
+  for (const base of urls) {
+    const url = n > 1 ? `${base}?page=${n}` : base;
     const res = await goto(page, url);
     if (!res || res.status() >= 400) continue;
     const rows = await page.evaluate(() => [...document.querySelectorAll('[data-audio-player-item-type-value="sfx"]')].map((e) => {
@@ -131,24 +137,71 @@ async function searchMixkit(page, q) {
 const SEARCH = { px: searchPixabay, fs: searchFreesound, mk: searchMixkit };
 const NAME = { px: "Pixabay", fs: "Freesound (CC0)", mk: "Mixkit", kn: "Kenney" };
 
+// Every sound a file already names, as "site:id": page links (as AUDIO.md records them), "px:123" tokens, and this
+// tool's own <name>-source.json files
+function skipSet(paths) {
+  const keys = new Set();
+  const texts = [];
+  for (const p of paths) {
+    if (!existsSync(p)) { console.log(`warn: --skip ${p} not found`); continue; }
+    if (statSync(p).isDirectory()) {
+      for (const f of readdirSync(p)) if (/\.(md|json|txt)$/.test(f)) texts.push(readFileSync(join(p, f), "utf8"));
+    } else texts.push(readFileSync(p, "utf8"));
+  }
+  const PATTERNS = [
+    ["px", /pixabay\.com\/sound-effects\/(?:[a-z0-9-]*-)?(\d+)/gi],
+    ["fs", /freesound\.org\/(?:people\/[^/\s]+\/)?sounds\/(\d+)/gi],
+    ["fs", /cdn\.freesound\.org\/previews\/\d+\/(\d+)_/gi],
+    ["mk", /mixkit\.co\/active_storage\/sfx\/(\d+)/gi],
+  ];
+  for (const t of texts) {
+    for (const [site, re] of PATTERNS) for (const m of t.matchAll(re)) keys.add(`${site}:${m[1]}`);
+    for (const m of t.matchAll(/\b(px|fs|mk):(\d+)\b/g)) keys.add(`${m[1]}:${m[2]}`);
+  }
+  return keys;
+}
+
 async function search(outDir, args) {
-  let sites = SITES;
-  const queries = [];
+  let sites = SITES, pages = 1;
+  const queries = [], skips = [];
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--sites") sites = args[++i].split(",").map((s) => s.trim()).filter((s) => SEARCH[s]);
+    else if (args[i] === "--pages") pages = Math.max(1, Math.min(10, Number(args[++i]) || 1));
+    else if (args[i] === "--skip") skips.push(args[++i]);
     else queries.push(args[i]);
   }
+  const skip = skipSet(skips);
+  if (skips.length) console.log(`skipping ${skip.size} sounds already used`);
   const dir = join(outDir, "_results");
   mkdirSync(dir, { recursive: true });
-  const { browser, page } = await openBrowser();
+  const opened = await openBrowser();
+  const browser = opened.browser;
+  let page = opened.page;
   try {
     for (const q of queries) {
       for (const site of sites) {
-        let rows;
-        try { rows = await SEARCH[site](page, q); } catch (e) { console.log(`\n# ${NAME[site]}: "${q}" failed: ${e.message}`); continue; }
+        const rows = [], ids = new Set();
+        let skipped = 0, err = null;
+        for (let n = 1; n <= pages; n++) {
+          let got;
+          try { got = await SEARCH[site](page, q, n); } catch (e) { err = e; break; }
+          const fresh = got.filter((r) => !ids.has(r.id));
+          if (!fresh.length) break;   // past the last page (some sites repeat it)
+          for (const r of fresh) {
+            ids.add(r.id);
+            if (skip.has(`${site}:${r.id}`)) skipped++; else rows.push(r);
+          }
+          if (n < pages) await sleep(PAUSE);
+        }
+        if (err) {
+          // A failed load can leave the tab mid-navigation, which breaks every later search: start a fresh tab
+          await page.close().catch(() => {});
+          page = await browser.contexts()[0].newPage();
+          if (!rows.length) { console.log(`\n# ${NAME[site]}: "${q}" failed: ${err.message.split("\n")[0]}`); continue; }
+        }
         writeFileSync(join(dir, `${site}-${slug(q)}.json`), JSON.stringify({ site, query: q, results: rows }, null, 2));
-        console.log(`\n# ${NAME[site]}: "${q}" (${rows.length})`);
-        for (const r of rows.slice(0, 12)) {
+        console.log(`\n# ${NAME[site]}: "${q}" (${rows.length}${skipped ? `, ${skipped} already used left out` : ""})`);
+        for (const r of rows.slice(0, 12 * pages)) {
           const len = r.secs != null ? `${r.secs.toFixed(1)}s` : "  ?";
           console.log(`${`${site}:${r.id}`.padEnd(11)} ${len.padStart(6)}  ${r.title}  - ${r.author}${r.ai ? "  [AI - avoid]" : ""}`);
         }
@@ -273,7 +326,7 @@ const ok = (cmd === "search" || cmd === "get") ? outDir && rest.length : cmd ===
 if (!ok) {
   console.log([
     "Usage:",
-    '  node free_sfx.mjs search <outDir> [--sites px,fs,mk] "query" ...',
+    '  node free_sfx.mjs search <outDir> [--sites px,fs,mk] [--pages N] [--skip AUDIO.md] "query" ...',
     "  node free_sfx.mjs get <outDir> name=site:id ...",
     "  node free_sfx.mjs kenney <outDir> [pack ...]",
   ].join("\n"));

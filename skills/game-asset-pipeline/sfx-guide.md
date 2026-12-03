@@ -41,12 +41,15 @@ A game page with ads is commercial use, and a credit line is easy to forget. Use
 ```sh
 node ${CLAUDE_SKILL_DIR}/scripts/free_sfx.mjs search <raw-dir> "egg crack" "shell snap" "eggshell"
 node ${CLAUDE_SKILL_DIR}/scripts/free_sfx.mjs search <raw-dir> --sites fs,mk "coin drop"
+node ${CLAUDE_SKILL_DIR}/scripts/free_sfx.mjs search <raw-dir> --pages 3 --skip <game>/AUDIO.md "coin drop"
 node ${CLAUDE_SKILL_DIR}/scripts/free_sfx.mjs get <raw-dir> crack1=fs:244746 crack2=px:362042 pop=mk:3192
 node ${CLAUDE_SKILL_DIR}/scripts/free_sfx.mjs kenney <raw-dir>                 # list the audio packs
 node ${CLAUDE_SKILL_DIR}/scripts/free_sfx.mjs kenney <raw-dir> impact-sounds   # download and unpack one
 ```
 
 - `search` saves the results per site and prints `site:id`, length, title and author, and flags AI-generated items. **Avoid AI-generated items.**
+- `--pages 3` reads three result pages per site (about 50 from Pixabay and 45 from Freesound per phrase, against 20 and 15). Page 1 alone keeps landing on the same popular sounds, which is how games end up sounding alike.
+- `--skip <game>/AUDIO.md` (repeatable, a file or folder) leaves out every sound the game already uses, read from the page links AUDIO.md records, `site:id` tokens or the tool's own source files. A new feature then never reuses a sound by accident; reuse stays a deliberate choice.
 - `get` downloads by `site:id` inside a browser session and saves `<name>-source.json` (site, licence, title, author, page URL, SHA-256) for AUDIO.md.
 - A Kenney pack lands in `<raw-dir>/kenney-<pack>/` with a `source.json`; copy the chosen files into `<raw-dir>` as `<key>.ogg` for the processing step.
 - Keep raw downloads outside the game folder; only processed files ship.

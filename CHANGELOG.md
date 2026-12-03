@@ -8,6 +8,9 @@ The plugin tracks commits on `main`; notable changes are listed here by date.
   from Pixabay, Freesound (CC0 only, re-checked on each sound's page), Mixkit (its paid Envato items dropped) and
   Kenney packs, and records site, licence and SHA-256 per file. The sfx guide now lists the sites whose sounds are
   free for commercial use with no credit, the ones never to use, and why a game should mix libraries.
+- **`free_sfx.mjs --pages N --skip AUDIO.md`:** reads several result pages per site (page 1 alone keeps returning
+  the same popular sounds) and leaves out every sound the game already uses. A failed page load no longer breaks
+  the searches after it.
 
 ## 2026-12-02
 
