@@ -2,6 +2,16 @@
 
 The plugin tracks commits on `main`; notable changes are listed here by date.
 
+## 2026-12-14
+
+- **Title and menu screens (`game-detail-bar/menus.md`):** menus stop looking like a web card over a game. The
+  controls carry the world's material (plates with icons, or a type-led list as in Skyrim and The Witcher 3), the
+  title is a logotype, and the background lives: an emblem in a dark room, a beautiful scene from the game, or live
+  play, never a static poster. A mockup per supported orientation, built on a capture of that background, is approved
+  before any menu is built. Three art routes (Claude generates, the person pastes prompts into any image model, or
+  code-drawn art), prompt templates, and a menu check: crop, mockup, life and thumbnail tests. Section 9a, the spec
+  step and the done checklist point to it.
+
 ## 2026-12-03 (later)
 
 - **Measuring a reference game (`reference-analysis.md`, optional):** when the user has a reference or guesses keep
