@@ -11,6 +11,16 @@ person had to ask for. Example numbers are in [reference.md](reference.md).
 **The core rule:** a feature is not done when it works. It is done when it *looks, sounds, moves, reads and balances*
 like a finished game. Build all of that in the same turn, not as "polish later".
 
+**Finishing features and passing tests is not the goal.** The goal is a game a person enjoys playing. An AI tends to
+tick off the feature list, turn the checks green and call it done; that is the failure this whole skill exists to
+stop. Green checks are the floor, not the finish. Before saying done:
+
+- **Play it by hand** with the real controls, the way a player would: no auto-aim, teleporting, scripted input or
+  debug shortcuts. Automation shows that things work, never that they are fun.
+- **Name the top three reasons a player would call it boring, fake or annoying.** If you can name them, fix them.
+  What you cannot fix goes first in the report. Never present work as finished while you already know its weaknesses.
+- **Say plainly where automation stood in for a player** (for example "the preview used auto-aim").
+
 This file holds the rules that apply to every game. Rules that only make sense for one kind of game live in the genre
 guides below. Neither this file nor the guides name or point into any particular game: examples describe a kind of
 thing ("a heavy enemy", "a fishing loop"), never a specific title.
@@ -213,6 +223,9 @@ These apply to any view: a board, a map, a side view, top-down or 3D.
 - **A harder mode is its own track** with its own records, never touching the normal ones.
 
 ## 7. Testing and verification
+
+Everything in this section catches breakage. None of it shows the game is good; that takes playing it by hand (the
+core rule at the top).
 
 - **A `verify.js` with deterministic checks** for every rule: timing windows, odds tables, payouts exactly once,
   save migration, fairness rules. It grows with each feature (100 to 150 checks for a full game).
@@ -620,6 +633,8 @@ warm-up, 3D measurement).
 
 ## Done checklist (go through it before saying "done")
 
+- [ ] Played by hand start to finish with the real controls, no automation; the top three weaknesses a player would
+      name are fixed or listed first in the report; any automation that stood in for a player is disclosed.
 - [ ] Camera eases and reacts (shake, kick, jolt, zoom); the HUD stays still; portrait has its own framing; a camera
       the player steers is never moved for them, and the character is never moved for them.
 - [ ] One thing to look at, two at most, across the whole screen: one reward headline at a time, one hero action per
