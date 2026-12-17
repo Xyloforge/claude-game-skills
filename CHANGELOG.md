@@ -2,6 +2,13 @@
 
 The plugin tracks commits on `main`; notable changes are listed here by date.
 
+## 2026-12-17
+
+- **UI art volume by screen (`game-detail-bar` section 9a):** the UI is part of the art, but how loud it gets depends
+  on how long the eye has: full on title and menus, medium on the play HUD (the world's palette and type on simple
+  shapes, quieter the faster the game), light on data screens (a themed frame around clean contents). A clean, flat
+  UI is right only when the world itself is flat. Readable beats pretty. The done checklist checks it.
+
 ## 2026-12-14
 
 - **Title and menu screens (`game-detail-bar/menus.md`):** menus stop looking like a web card over a game. The

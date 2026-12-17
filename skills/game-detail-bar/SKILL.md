@@ -280,6 +280,14 @@ core rule at the top).
 - **Title and menu screens belong to the game:** themed controls, a logotype, a live background (an emblem in a
   dark room, a scene from the world, or live play), and a mockup the user approves before any menu is built. Never a
   dark rounded web card. Read [menus.md](menus.md) before building or restyling any screen outside play.
+- **The UI is part of the art, at a volume set by the screen.** Every screen takes its type, colours and frames from
+  the world (a clean, flat UI is right only when the world itself is clean and flat), but how loud the art gets depends
+  on how long the eye has. Readable beats pretty: a decorated HUD that is slower to read is worse than a plain one.
+  - *Title and menus:* full volume: material plates, logotype, a living background. The player has time to look.
+  - *HUD in play:* medium: the world's palette and display face on simple shapes, read in a glance. Ornament never
+    sits between the player and a number they need mid-action; the faster the game, the quieter the HUD.
+  - *Data screens (inventory, stats, shop, upgrade trees):* light: a themed frame around clean contents. Ornament
+    stays on the frame and headers, never inside rows or behind numbers.
 - **Painted UI kit and bundled fonts, never system fonts or plain rect bars.** 9-slice panels, themed frames, icons
   at native sizes, fonts bundled with the game with their license (woff2 in a browser).
 - **A HUD that lives:** counters that roll up and bump, a time dial that pulses near the end, a recoverable-damage
@@ -639,6 +647,8 @@ warm-up, 3D measurement).
       the player steers is never moved for them, and the character is never moved for them.
 - [ ] One thing to look at, two at most, across the whole screen: one reward headline at a time, one hero action per
       menu, the HUD quiet under menus, icons and numbers instead of sentences.
+- [ ] UI art volume fits each screen: full on menus, medium on the play HUD, light (themed frame, clean contents) on
+      data screens; every HUD number reads in a glance.
 - [ ] Every action answers at once with sight, sound and motion scaled to its weight; response time measured;
       effects anchored to the art; warnings match real timings.
 - [ ] Every new action has its own recorded SFX (list new vs reused), with variation and a voice limit; ambience and
